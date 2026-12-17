@@ -3,7 +3,10 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { Piece } from "./types";
 
-const client = new Anthropic(); // reads ANTHROPIC_API_KEY
+// Uses ANTHROPIC_API_KEY only, so a missing key gives a clear error instead of trying other sign-in methods
+const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+if (!apiKey) console.error("ANTHROPIC_API_KEY is not set, so songs can't be translated. Add it to .env.local or the host's environment variables.");
+const client = new Anthropic({ apiKey: apiKey || "missing-ANTHROPIC_API_KEY" });
 
 // For each line: the English, split into pieces that point at the Japanese word they translate
 const Translation = z.object({

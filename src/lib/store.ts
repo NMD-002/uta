@@ -29,8 +29,13 @@ export const usingDatabase = Boolean(url && token);
 
 export async function loadSong(id: string): Promise<Song | null> {
   if (usingDatabase) {
-    const saved = await redis(["GET", `song:${safeId(id)}`]);
-    return typeof saved === "string" ? (JSON.parse(saved) as Song) : null;
+    try {
+      const saved = await redis(["GET", `song:${safeId(id)}`]);
+      return typeof saved === "string" ? (JSON.parse(saved) as Song) : null;
+    } catch (e) {
+      console.error("Couldn't read the song database:", e);
+      return null;
+    }
   }
   try {
     return JSON.parse(await readFile(path.join(dir, `${safeId(id)}.json`), "utf8")) as Song;
@@ -39,11 +44,21 @@ export async function loadSong(id: string): Promise<Song | null> {
   }
 }
 
+// A failed save is logged rather than thrown, so the song still shows; it is just processed again next time
 export async function saveSong(song: Song) {
-  if (usingDatabase) {
-    await redis(["SET", `song:${safeId(song.id)}`, JSON.stringify(song)]);
-    return;
+  try {
+    if (usingDatabase) {
+      await redis(["SET", `song:${safeId(song.id)}`, JSON.stringify(song)]);
+      return;
+    }
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, `${safeId(song.id)}.json`), JSON.stringify(song, null, 2));
+  } catch (e) {
+    console.error(
+      process.env.VERCEL && !usingDatabase
+        ? "Song not saved: Vercel can't write files. Connect Upstash Redis (KV_REST_API_URL / KV_REST_API_TOKEN) and redeploy."
+        : "Song not saved:",
+      e,
+    );
   }
-  await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, `${safeId(song.id)}.json`), JSON.stringify(song, null, 2));
 }

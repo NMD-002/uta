@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+/* Kashi colour palette: every text colour has strong contrast on its background */
+:root {
+  --paper: #faf7f2; /* page background */
+  --card: #ffffff; /* line cards, inputs */
+  --ink: #1f1b16; /* main text */
+  --muted: #5b544c; /* romaji, artist, hints */
+  --line: #e4ddd3; /* borders */
+  --accent: #b8352a; /* vermilion: buttons, active section */
+  --indigo: #2f3d8f; /* active toggles */
+  --on-accent: #ffffff;
+
+  /* Word colours: each Japanese word and its English share one */
+  --w0: #b8352a;
+  --w1: #1d63a0;
+  --w2: #2e7d32;
+  --w3: #8e3fa8;
+  --w4: #9a5b00;
+  --w5: #0f7676;
+}
+
+/* Dark mode keeps the same contrast instead of pale text on light cards */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #16130f;
+    --card: #221e19;
+    --ink: #f4efe8;
+    --muted: #b9b0a5;
+    --line: #3a342d;
+    --accent: #d9574b;
+    --indigo: #7f8fe6;
+    --on-accent: #ffffff;
+
+    --w0: #ff8a7a;
+    --w1: #7cc0f2;
+    --w2: #7fd38a;
+    --w3: #d6a6f2;
+    --w4: #f0b65a;
+    --w5: #66d2d2;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-indigo: var(--indigo);
+  --color-on-accent: var(--on-accent);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), "Noto Sans JP", system-ui, sans-serif;
+}
+
+/* Furigana readings: smaller and softer than the kanji, but still readable */
+rt {
+  font-size: 0.55em;
+  color: var(--muted);
+}

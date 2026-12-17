@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getSong } from "@/lib/pipeline";
 import LyricsView from "./LyricsView";
@@ -23,9 +24,12 @@ export default function SongPage({ params, searchParams }: Props) {
 }
 
 async function SongContent({ params, searchParams }: Props) {
+  // Wait for a real visitor: the song is looked up, translated and saved only at request time,
+  // never while Next.js prerenders or prefetches the page
+  await connection();
   const { id } = await params;
-  const song = await getSong(id);
   const { v } = await searchParams;
+  const song = await getSong(id);
   // A pasted link wins over a video found by search
   const videoId = v && /^[\w-]{11}$/.test(v) ? v : song.videoId;
   return <LyricsView song={song} videoId={videoId} />;

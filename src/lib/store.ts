@@ -33,6 +33,8 @@ export async function loadSong(id: string): Promise<Song | null> {
       const saved = await redis(["GET", `song:${safeId(id)}`]);
       return typeof saved === "string" ? (JSON.parse(saved) as Song) : null;
     } catch (e) {
+      // Next.js stopping a render early is not a database problem: let it through
+      if ((e as { digest?: string })?.digest) throw e;
       console.error("Couldn't read the song database:", e);
       return null;
     }

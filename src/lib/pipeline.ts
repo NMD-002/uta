@@ -1,23 +1,19 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { lookupTrack } from "./identify";
 import { annotate, romajiFor } from "./japanese";
 import { getLyrics } from "./lyrics";
 import { splitSections } from "./sections";
+import { loadSong, saveSong } from "./store";
 import { matchTimings, parseLrc } from "./timing";
 import { translateLines } from "./translate";
 import { findVideo } from "./video";
 import type { Line, Section, Song } from "./types";
 
-const cacheDir = path.join(process.cwd(), "data", "songs");
-
 // Bump this when the saved song format changes; older saved songs are then processed again
 const SONG_VERSION = 3;
 
 export async function getSong(id: string): Promise<Song> {
-  const file = path.join(cacheDir, `${id.replace(/\W/g, "")}.json`);
-  try {
-    const cached = JSON.parse(await readFile(file, "utf8")) as Song;
+  const cached = await loadSong(id);
+  if (cached) {
     // Songs that fell back to the demo lyrics are tried again, in case a lyrics source has them now
     const fellBack = cached.lyrics?.source === "demo" && id !== "demo";
     // Version 2 songs only need their romaji redone from the furigana readings; no new translation needed
@@ -27,18 +23,16 @@ export async function getSong(id: string): Promise<Song> {
         line.romaji = line.words.map((w) => w.romaji).join(" ");
       }
       cached.version = SONG_VERSION;
-      await writeFile(file, JSON.stringify(cached, null, 2));
+      await saveSong(cached);
     }
     if (cached.version === SONG_VERSION && !fellBack) {
       // Saved before a YouTube key was added: look for the video now and save it, without redoing the rest
       if (!cached.videoId && process.env.YOUTUBE_API_KEY) {
         cached.videoId = await findVideo(cached.title, cached.artist);
-        if (cached.videoId) await writeFile(file, JSON.stringify(cached, null, 2));
+        if (cached.videoId) await saveSong(cached);
       }
       return cached;
     }
-  } catch {
-    // not cached yet
   }
 
   const meta = await lookupTrack(id);
@@ -83,7 +77,6 @@ export async function getSong(id: string): Promise<Song> {
     version: SONG_VERSION,
     sections,
   };
-  await mkdir(cacheDir, { recursive: true });
-  await writeFile(file, JSON.stringify(song, null, 2));
+  await saveSong(song);
   return song;
 }
